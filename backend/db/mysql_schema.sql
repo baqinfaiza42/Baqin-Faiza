@@ -1,0 +1,95 @@
+-- Referensi Skema MySQL (untuk deployment MySQL eksternal)
+-- Sistem Informasi Seblak Kota Pangkalpinang
+
+CREATE DATABASE IF NOT EXISTS db_seblak_pangkalpinang
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE db_seblak_pangkalpinang;
+
+CREATE TABLE IF NOT EXISTS admins (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  username VARCHAR(60) NOT NULL UNIQUE,
+  email VARCHAR(120) NOT NULL UNIQUE,
+  full_name VARCHAR(120) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  role VARCHAR(30) NOT NULL DEFAULT 'admin',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS categories (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL UNIQUE,
+  slug VARCHAR(100) NOT NULL UNIQUE,
+  description TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS districts (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL UNIQUE,
+  center_lat DECIMAL(10, 7) NOT NULL,
+  center_lng DECIMAL(10, 7) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS seblak_places (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  category_id INT NOT NULL,
+  district_id INT NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  owner_name VARCHAR(120) NOT NULL DEFAULT '',
+  description TEXT NOT NULL,
+  address TEXT NOT NULL,
+  subdistrict VARCHAR(100) NOT NULL DEFAULT '',
+  latitude DECIMAL(10, 7) NOT NULL,
+  longitude DECIMAL(10, 7) NOT NULL,
+  opening_hours VARCHAR(150) NOT NULL DEFAULT '',
+  open_hour_num INT NOT NULL DEFAULT 11,
+  close_hour_num INT NOT NULL DEFAULT 22,
+  phone_whatsapp VARCHAR(40) NOT NULL DEFAULT '',
+  instagram VARCHAR(100) NOT NULL DEFAULT '',
+  facilities TEXT NOT NULL,
+  spice_levels VARCHAR(80) NOT NULL DEFAULT 'Level 1 - 5',
+  price_min INT NOT NULL DEFAULT 0,
+  price_max INT NOT NULL DEFAULT 0,
+  is_active TINYINT(1) NOT NULL DEFAULT 1,
+  is_recommended TINYINT(1) NOT NULL DEFAULT 0,
+  data_source_note VARCHAR(255) NOT NULL DEFAULT '',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_places_category FOREIGN KEY (category_id) REFERENCES categories(id) ON DELETE RESTRICT,
+  CONSTRAINT fk_places_district FOREIGN KEY (district_id) REFERENCES districts(id) ON DELETE RESTRICT
+);
+
+CREATE TABLE IF NOT EXISTS menus (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  place_id INT NOT NULL,
+  name VARCHAR(150) NOT NULL,
+  menu_type VARCHAR(50) NOT NULL DEFAULT 'Seblak',
+  price INT NOT NULL,
+  description TEXT NOT NULL,
+  is_available TINYINT(1) NOT NULL DEFAULT 1,
+  is_signature TINYINT(1) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_menus_place FOREIGN KEY (place_id) REFERENCES seblak_places(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS photos (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  place_id INT NOT NULL,
+  image_url VARCHAR(255) NOT NULL,
+  caption VARCHAR(255) NOT NULL DEFAULT '',
+  photo_type VARCHAR(40) NOT NULL DEFAULT 'place',
+  is_cover TINYINT(1) NOT NULL DEFAULT 0,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_photos_place FOREIGN KEY (place_id) REFERENCES seblak_places(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS reviews (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  place_id INT NOT NULL,
+  reviewer_name VARCHAR(100) NOT NULL,
+  rating TINYINT NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  spice_rating TINYINT NOT NULL DEFAULT 3 CHECK (spice_rating BETWEEN 1 AND 5),
+  favorite_menu VARCHAR(120) NOT NULL DEFAULT '',
+  comment TEXT NOT NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_reviews_place FOREIGN KEY (place_id) REFERENCES seblak_places(id) ON DELETE CASCADE
+);
